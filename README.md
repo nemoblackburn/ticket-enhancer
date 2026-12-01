@@ -1,10 +1,73 @@
-# Ticket Enhancer
+<pre>
+████████╗██╗ ██████╗██╗  ██╗███████╗████████╗
+╚══██╔══╝██║██╔════╝██║ ██╔╝██╔════╝╚══██╔══╝
+   ██║   ██║██║     █████╔╝ █████╗     ██║
+   ██║   ██║██║     ██╔═██╗ ██╔══╝     ██║
+   ██║   ██║╚██████╗██║  ██╗███████╗   ██║
+   ╚═╝   ╚═╝ ╚═════╝╚═╝  ╚═╝╚══════╝   ╚═╝
+  ███████╗███╗   ██╗██╗  ██╗ █████╗ ███╗   ██╗ ██████╗███████╗██████╗
+  ██╔════╝████╗  ██║██║  ██║██╔══██╗████╗  ██║██╔════╝██╔════╝██╔══██╗
+  █████╗  ██╔██╗ ██║███████║███████║██╔██╗ ██║██║     █████╗  ██████╔╝
+  ██╔══╝  ██║╚██╗██║██╔══██║██╔══██║██║╚██╗██║██║     ██╔══╝  ██╔══██╗
+  ███████╗██║ ╚████║██║  ██║██║  ██║██║ ╚████║╚██████╗███████╗██║  ██║
+  ╚══════╝╚═╝  ╚═══╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝ ╚═════╝╚══════╝╚═╝  ╚═╝
+</pre>
 
 **One-click ticket enrichment powered by the Claude Agent SDK and MCP.**
 
-A Chrome extension + server that turns sparse Linear tickets into comprehensive, AI-actionable specs by pulling context from every tool your team already uses.
+A Chrome extension + local server that turns sparse Linear tickets into comprehensive, AI-actionable specs by pulling context from every tool your team already uses.
 
-**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/ticket-enhancer/fhakebkacibibhaibdnlgdmiodkkknpf)**
+---
+
+## Quick Start
+
+> [!IMPORTANT]
+> **Ticket Enhancer has two parts, and you need both.** The Chrome extension is just the button. The actual work happens in a small server that runs on your machine. **Start the local server first**, then install the extension.
+
+### Let your agent set it up
+
+Paste this into Claude Code, Cursor, Codex, or whatever coding agent you use:
+
+```text
+Set up Ticket Enhancer (https://github.com/nemoblackburn/ticket-enhancer) for me:
+1. Check that Node.js 18+ is installed. If it isn't, tell me how to install it.
+2. Check that Claude Code is installed and ~/.claude.json has MCP servers configured
+   (Linear at minimum, plus Notion, Slack, Sentry, etc. if I use them). If any are
+   missing, help me add them.
+3. Check if ANTHROPIC_API_KEY is set. If it isn't, ask me for my key (from
+   https://console.anthropic.com/) and add it to my shell profile.
+4. Run `npx ticket-enhancer` in a separate terminal so it keeps running, and confirm
+   that http://localhost:7842/health responds.
+5. Send me the Chrome extension link to install:
+   https://chromewebstore.google.com/detail/ticket-enhancer/fhakebkacibibhaibdnlgdmiodkkknpf
+```
+
+Or do it yourself:
+
+### Before you start
+
+- [Node.js](https://nodejs.org/) 18+
+- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) with the MCP servers you want to pull context from (Linear, Notion, Slack, Sentry, etc.). Run `/mcp` in Claude Code to add them.
+- An [Anthropic API key](https://console.anthropic.com/)
+
+### Step 1: Start the local server
+
+```bash
+export ANTHROPIC_API_KEY=sk-ant-your-key-here   # optional: the CLI will prompt if missing
+npx ticket-enhancer
+```
+
+The setup wizard checks for Claude Code, your MCP servers, and your API key, then starts the server at `http://localhost:7842`. **Keep this terminal open** while you use the extension.
+
+### Step 2: Install the Chrome extension
+
+**[Install Ticket Enhancer from the Chrome Web Store](https://chromewebstore.google.com/detail/ticket-enhancer/fhakebkacibibhaibdnlgdmiodkkknpf)**
+
+It connects to `http://localhost:7842` by default, so there's nothing to configure.
+
+### Step 3: Enhance a ticket
+
+Open any ticket on [linear.app](https://linear.app) and click **Enhance**. If the button says the server isn't running, go back to Step 1.
 
 ---
 
@@ -63,7 +126,9 @@ Tickets become consumable by both humans reviewing them and AI coding agents imp
 
 ---
 
-## Setup
+## Running from Source
+
+Use this if you want to hack on Ticket Enhancer, load the extension unpacked, or deploy your own server. Most people should use the [Quick Start](#quick-start) above instead.
 
 ### Prerequisites
 
