@@ -10,6 +10,35 @@ const gettingStartedEl = document.getElementById("gettingStarted");
 const mcpServersEl = document.getElementById("mcpServers");
 const mcpServerListEl = document.getElementById("mcpServerList");
 
+// ── "Where am I?" hint ───────────────────────────────────────────
+// The Enhance button only shows on Linear issue pages. If this panel is
+// opened anywhere else, say so. We can only read the tab's URL when it's on
+// linear.app (our host permission), so an unreadable URL means "not Linear".
+const pageHintEl = document.getElementById("pageHint");
+const pageHintTextEl = document.getElementById("pageHintText");
+const openLinearBtn = document.getElementById("openLinearBtn");
+
+if (chrome.tabs && chrome.tabs.query) {
+  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    const url = (tabs && tabs[0] && tabs[0].url) || "";
+    const onLinear = /^https:\/\/linear\.app\//.test(url);
+    const onIssue = /\/issue\/[A-Z][A-Z0-9]*-\d+/.test(url);
+    if (onLinear && onIssue) return;
+
+    pageHintEl.style.display = "flex";
+    if (onLinear) {
+      pageHintTextEl.innerHTML = "<strong>Open a ticket</strong> to see the Enhance button. It appears in the ticket's header.";
+    } else {
+      pageHintTextEl.innerHTML = "Ticket Enhancer works on <strong>linear.app</strong>. Open a ticket there and click <strong>Enhance</strong> in its header.";
+      openLinearBtn.style.display = "block";
+    }
+  });
+}
+
+openLinearBtn.addEventListener("click", () => {
+  chrome.tabs.create({ url: "https://linear.app/" });
+});
+
 // Load saved settings
 chrome.storage.sync.get(
   ["serverUrl", "authToken", "extraInstructions", "onboardingComplete"],
