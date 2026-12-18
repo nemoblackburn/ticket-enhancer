@@ -118,6 +118,87 @@ function getTicketIdFromUrl() {
   return match ? match[1] : null;
 }
 
+// ── Server requests (via background worker) ─────────────────────
+// Chrome blocks linear.app from reaching localhost directly (Local Network
+// Access), so requests go through background.js, which runs as the extension.
+
+async function serverFetch(url, init = {}) {
+  const r = await chrome.runtime.sendMessage({ type: "te-fetch", url, init });
+  if (!r || r.error) throw new Error((r && r.error) || "Failed to fetch");
+  return {
+    ok: r.ok,
+    status: r.status,
+    text: async () => r.text,
+    json: async () => JSON.parse(r.text),
+  };
+}
+
+// Streaming request. Resolves with { status, ok, chunks } once headers arrive;
+// `chunks` is an async iterable of decoded text. Aborting `signal` cancels.
+function serverStream(url, init, signal) {
+  return new Promise((resolve, reject) => {
+    const port = chrome.runtime.connect({ name: "te-stream" });
+    const queue = [];
+    let waiter = null;
+    let started = false;
+    // Messages keep the service worker alive during long gaps between events.
+    const ping = setInterval(() => {
+      try { port.postMessage({ type: "ping" }); } catch {}
+    }, 20000);
+
+    const push = (item) => {
+      if (waiter) { const w = waiter; waiter = null; w(item); } else queue.push(item);
+    };
+    const fail = (err) => {
+      clearInterval(ping);
+      if (started) push({ error: err }); else reject(err);
+    };
+
+    const chunks = {
+      [Symbol.asyncIterator]() {
+        return {
+          next: () => new Promise((res, rej) => {
+            const handle = (it) => {
+              if (it.error) rej(it.error);
+              else if (it.done) res({ done: true, value: undefined });
+              else res({ done: false, value: it.text });
+            };
+            if (queue.length) handle(queue.shift()); else waiter = handle;
+          }),
+        };
+      },
+    };
+
+    if (signal) {
+      signal.addEventListener("abort", () => {
+        try { port.disconnect(); } catch {}
+        fail(new DOMException("Aborted", "AbortError"));
+      });
+    }
+
+    port.onMessage.addListener((m) => {
+      if (m.type === "head") {
+        started = true;
+        resolve({ status: m.status, ok: m.ok, chunks });
+      } else if (m.type === "chunk") {
+        push({ text: m.text });
+      } else if (m.type === "end") {
+        clearInterval(ping);
+        push({ done: true });
+      } else if (m.type === "error") {
+        fail(new Error(m.message));
+      }
+    });
+    port.onDisconnect.addListener(() => {
+      clearInterval(ping);
+      if (started) push({ done: true });
+      else reject(new Error("Lost connection to the extension's background worker"));
+    });
+
+    port.postMessage({ type: "start", url, init });
+  });
+}
+
 // Build fetch headers — includes auth if configured
 function getHeaders() {
   const headers = { "Content-Type": "application/json" };
@@ -191,7 +272,7 @@ function startHealthPolling(onDetected) {
 
   const poll = async () => {
     try {
-      const resp = await fetch(`${SERVER_URL}/health`, {
+      const resp = await serverFetch(`${SERVER_URL}/health`, {
         headers: getHeaders(),
       });
       if (resp.ok) {
@@ -499,7 +580,7 @@ async function checkOnboarding() {
 
   // Quick health check — if server is already running, mark complete silently
   try {
-    const resp = await fetch(`${SERVER_URL}/health`, { headers: getHeaders() });
+    const resp = await serverFetch(`${SERVER_URL}/health`, { headers: getHeaders() });
     if (resp.ok) {
       markOnboardingComplete();
       return;
@@ -657,7 +738,7 @@ async function onEnhanceClick() {
 
   // Check server health — show setup modal instead of alert if not reachable
   try {
-    const health = await fetch(`${SERVER_URL}/health`, { headers: getHeaders() });
+    const health = await serverFetch(`${SERVER_URL}/health`, { headers: getHeaders() });
     if (!health.ok) throw new Error("Server not responding");
   } catch {
     showSetupModal();
@@ -680,12 +761,11 @@ async function onEnhanceClick() {
   currentAbortController = new AbortController();
 
   try {
-    const response = await fetch(`${SERVER_URL}/enhance`, {
+    const response = await serverStream(`${SERVER_URL}/enhance`, {
       method: "POST",
       headers: getHeaders(),
       body: JSON.stringify({ ticketId, extraInstructions: extraInstructions || undefined }),
-      signal: currentAbortController.signal,
-    });
+    }, currentAbortController.signal);
 
     if (response.status === 401) {
       addLog("Authentication failed — check your auth token in extension settings.", "te-error");
@@ -694,15 +774,10 @@ async function onEnhanceClick() {
       return;
     }
 
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
     let buffer = "";
 
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
+    for await (const text of response.chunks) {
+      buffer += text;
 
       // Parse SSE events from buffer
       const lines = buffer.split("\n");
