@@ -1,6 +1,6 @@
 {
   "name": "ticket-enhancer",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Enhance Linear tickets by cross-referencing context from Notion, Slack, Sentry, Granola, and more",
   "type": "module",
   "bin": {
@@ -15,13 +15,13 @@
     "node": ">=18"
   },
   "scripts": {
-    "enhance": "export $(grep -v '^#' .env | grep -v '^$' | xargs) && npx tsx src/enhance.ts",
-    "batch": "export $(grep -v '^#' .env | grep -v '^$' | xargs) && npx tsx src/batch.ts",
-    "serve": "export $(grep -v '^#' .env | grep -v '^$' | xargs) && npx tsx src/server.ts",
+    "enhance": "tsx --import dotenv/config src/enhance.ts",
+    "batch": "tsx --import dotenv/config src/batch.ts",
+    "serve": "tsx --import dotenv/config src/server.ts",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "^0.1.0",
+    "@anthropic-ai/claude-agent-sdk": "^0.3.352",
     "dotenv": "^16.4.0",
     "tsx": "^4.19.0"
   },

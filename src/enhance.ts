@@ -1,5 +1,6 @@
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { SYSTEM_PROMPT, makePrompt } from "./prompt.js";
+import { hasAnthropicCredentials, NO_CREDENTIALS_HELP } from "./auth.js";
 
 const ticketId = process.argv[2];
 
@@ -9,9 +10,8 @@ if (!ticketId) {
   process.exit(1);
 }
 
-if (!process.env.ANTHROPIC_API_KEY) {
-  console.error("Error: ANTHROPIC_API_KEY environment variable is required");
-  console.error("Set it with: export ANTHROPIC_API_KEY=your-key");
+if (!hasAnthropicCredentials()) {
+  console.error(NO_CREDENTIALS_HELP);
   process.exit(1);
 }
 

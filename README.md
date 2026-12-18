@@ -29,16 +29,19 @@ A Chrome extension + local server that turns sparse Linear tickets into comprehe
 Paste this into Claude Code, Cursor, Codex, or whatever coding agent you use:
 
 ```text
-Set up Ticket Enhancer (https://github.com/nemoblackburn/ticket-enhancer) for me:
-1. Check that Node.js 18+ is installed. If it isn't, tell me how to install it.
-2. Check that Claude Code is installed and ~/.claude.json has MCP servers configured
-   (Linear at minimum, plus Notion, Slack, Sentry, etc. if I use them). If any are
-   missing, help me add them.
-3. Check if ANTHROPIC_API_KEY is set. If it isn't, ask me for my key (from
-   https://console.anthropic.com/) and add it to my shell profile.
-4. Run `npx ticket-enhancer` in a separate terminal so it keeps running, and confirm
+Set up Ticket Enhancer (https://github.com/nemoblackburn/ticket-enhancer) for me.
+Keep replies short: one line per step. Only stop when you need something from me.
+
+1. Check that Node.js 18+ and Claude Code are installed.
+2. Linear is required: make sure ~/.claude.json has a Linear entry under mcpServers
+   (https://mcp.linear.app/mcp). Back up the file before you add it, then tell me
+   to sign in with /mcp in Claude Code. Don't add any other servers.
+3. Check if I'm signed in to Anthropic: run `ant auth status` (install it with
+   `brew install anthropics/tap/ant` if missing). If there's no active credential,
+   tell me to run `ant auth login` in my terminal. Never ask me for an API key.
+4. Once I'm signed in, run `npx ticket-enhancer` in its own terminal and check
    that http://localhost:7842/health responds.
-5. Send me the Chrome extension link to install:
+5. Give me the Chrome extension link:
    https://chromewebstore.google.com/detail/ticket-enhancer/fhakebkacibibhaibdnlgdmiodkkknpf
 ```
 
@@ -48,16 +51,15 @@ Or do it yourself:
 
 - [Node.js](https://nodejs.org/) 18+
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) with the MCP servers you want to pull context from (Linear, Notion, Slack, Sentry, etc.). Run `/mcp` in Claude Code to add them.
-- An [Anthropic API key](https://console.anthropic.com/)
+- An [Anthropic Console](https://console.anthropic.com/) account. You'll sign in with your browser; there's no API key to copy. Usage is billed to your Console account, not a Claude subscription. If you're on a Max, Ultra or Team plan, you can link its monthly API credits to your Console organization on claude.ai under Settings → Billing.
 
 ### Step 1: Start the local server
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-your-key-here   # optional: the CLI will prompt if missing
 npx ticket-enhancer
 ```
 
-The setup wizard checks for Claude Code, your MCP servers, and your API key, then starts the server at `http://localhost:7842`. **Keep this terminal open** while you use the extension.
+The setup wizard checks for Claude Code and your MCP servers. If you're not signed in to Anthropic, it installs the [`ant` CLI](https://github.com/anthropics/anthropic-cli) and opens your browser to sign in (or you can paste an API key instead). Then it starts the server at `http://localhost:7842`. **Keep this terminal open** while you use the extension.
 
 ### Step 2: Install the Chrome extension
 
@@ -132,8 +134,8 @@ Use this if you want to hack on Ticket Enhancer, load the extension unpacked, or
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 22+
-- An [Anthropic API key](https://console.anthropic.com/)
+- [Node.js](https://nodejs.org/) 18+
+- An Anthropic Console account: sign in with `ant auth login` ([install `ant`](https://github.com/anthropics/anthropic-cli)), or use an [API key](https://console.anthropic.com/)
 - [Claude Desktop](https://claude.ai/download) or [Claude Code](https://docs.anthropic.com/en/docs/claude-code) with MCP servers configured
 - Chrome or Chromium browser
 
@@ -146,11 +148,13 @@ npm install
 cp .env.example .env
 ```
 
-Edit `.env` and add your Anthropic API key:
+Then sign in to Anthropic:
 
+```bash
+ant auth login
 ```
-ANTHROPIC_API_KEY=sk-ant-your-key-here
-```
+
+Or, to use an API key instead, uncomment `ANTHROPIC_API_KEY` in `.env` and add your key.
 
 ### 2. Configure MCP servers
 
@@ -206,7 +210,7 @@ All configuration is via environment variables (`.env` file for local dev):
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `ANTHROPIC_API_KEY` | *required* | Your Anthropic API key |
+| `ANTHROPIC_API_KEY` | *none* | Your Anthropic API key. Not needed if you've signed in with `ant auth login` |
 | `MODEL` | `claude-sonnet-4-5-20250929` | Claude model to use |
 | `MAX_TURNS` | `50` | Max agent conversation turns per ticket |
 | `MAX_BUDGET_USD` | `5.00` | Max spend per ticket enhancement |

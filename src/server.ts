@@ -59,6 +59,15 @@ function getMcpConfig(): Record<string, unknown> | undefined {
 
 const mcpServers = getMcpConfig();
 
+// Claude Code's own "please run /login" message points at a claude.ai login,
+// which this tool can't use. Point people at a Console sign-in instead.
+function friendlyError(message: string): string {
+  if (/not logged in|run \/login|invalid api key|authentication/i.test(message)) {
+    return "Not signed in to Anthropic. Run `ant auth login` (or set ANTHROPIC_API_KEY), then restart Ticket Enhancer.";
+  }
+  return message;
+}
+
 // ── MCP server status for /health endpoint ───────────────────────
 // Probes each configured server at startup and reports status:
 //   connected  — server responded (any HTTP status)
@@ -223,6 +232,7 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
 
     // Track client disconnect so we can stop early
     let clientDisconnected = false;
+    let errorSent = false;
     const abortController = new AbortController();
 
     req.on("close", () => {
@@ -304,14 +314,15 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
             break;
 
           case "result":
-            if (message.subtype === "success") {
+            if (message.subtype === "success" && !message.is_error) {
               send("done", {
                 cost: message.total_cost_usd,
                 turns: message.num_turns,
               });
             } else {
+              errorSent = true;
               send("error", {
-                error: message.subtype,
+                error: friendlyError(message.subtype === "success" ? message.result : message.subtype),
                 cost: message.total_cost_usd,
                 turns: message.num_turns,
               });
@@ -320,12 +331,14 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
         }
       }
     } catch (err: unknown) {
-      if (!clientDisconnected) {
+      if (errorSent) {
+        // Already reported from the result message.
+      } else if (!clientDisconnected) {
         const errorMessage = err instanceof Error ? err.message : String(err);
         const errorStack = err instanceof Error ? err.stack : undefined;
         console.error(`[enhance] Error for ${ticketId}:`, errorMessage);
         if (errorStack) console.error(`[enhance] Stack:`, errorStack);
-        send("error", { error: errorMessage });
+        send("error", { error: friendlyError(errorMessage) });
       } else {
         console.log(`[enhance] Enhancement for ${ticketId} aborted (client disconnected)`);
       }

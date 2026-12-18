@@ -420,8 +420,8 @@ function showSetupModal() {
     <div class="te-setup-modal-prereqs-title">Prerequisites:</div>
     <ul>
       <li>Node.js 18+</li>
-      <li>Anthropic API key (you'll be prompted)</li>
-      <li>MCP servers in ~/.claude.json (Linear, Notion, Slack, etc.)</li>
+      <li>Anthropic Console account (you'll sign in with your browser)</li>
+      <li>Linear MCP server in ~/.claude.json (plus Notion, Slack, etc. if you use them)</li>
     </ul>
   `;
 
