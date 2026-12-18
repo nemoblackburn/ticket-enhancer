@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 // When content.js is refactored to a module, these can be imported directly.
 
 function getTicketIdFromUrl(pathname) {
-  const match = pathname.match(/\/issue\/([A-Z]+-\d+)/);
+  const match = pathname.match(/\/issue\/([A-Z][A-Z0-9]*-\d+)/);
   return match ? match[1] : null;
 }
 
@@ -68,6 +68,11 @@ describe("getTicketIdFromUrl", () => {
   it("handles URLs with query params and fragments", () => {
     // pathname doesn't include query/fragment, but test the regex is solid
     assert.equal(getTicketIdFromUrl("/issue/ENG-42"), "ENG-42");
+  });
+
+  it("handles team keys that contain digits", () => {
+    assert.equal(getTicketIdFromUrl("/c0achxyz/issue/C0A-5/design-onboarding-flow"), "C0A-5");
+    assert.equal(getTicketIdFromUrl("/issue/T2-45"), "T2-45");
   });
 });
 
