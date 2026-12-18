@@ -10,7 +10,7 @@ primary_region = "sjc"  # San Jose — change to your preferred region
 [env]
   PORT = "8080"
   MCP_MODE = "remote"
-  MODEL = "claude-sonnet-4-5-20250929"
+  MODEL = "claude-opus-5-5"
   MAX_TURNS = "50"
   MAX_BUDGET_USD = "5.00"
   # DEBUG_CLAUDE_AGENT_SDK = "1"  # Uncomment to see SDK subprocess stderr in logs

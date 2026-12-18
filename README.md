@@ -211,7 +211,7 @@ All configuration is via environment variables (`.env` file for local dev):
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `ANTHROPIC_API_KEY` | *none* | Your Anthropic API key. Not needed if you've signed in with `ant auth login` |
-| `MODEL` | `claude-sonnet-4-5-20250929` | Claude model to use |
+| `MODEL` | `claude-opus-5-5` | Claude model to use |
 | `MAX_TURNS` | `50` | Max agent conversation turns per ticket |
 | `MAX_BUDGET_USD` | `5.00` | Max spend per ticket enhancement |
 | `AUTH_TOKEN` | *none* | Bearer token for the `/enhance` endpoint |

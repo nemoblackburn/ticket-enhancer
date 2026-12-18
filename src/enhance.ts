@@ -15,7 +15,7 @@ if (!hasAnthropicCredentials()) {
   process.exit(1);
 }
 
-const model = process.env.MODEL || "claude-sonnet-4-5-20250929";
+const model = process.env.MODEL || "claude-opus-5-5";
 const maxTurns = parseInt(process.env.MAX_TURNS || "50", 10);
 const maxBudget = parseFloat(process.env.MAX_BUDGET_USD || "5.00");
 
