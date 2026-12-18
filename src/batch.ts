@@ -1,5 +1,6 @@
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { SYSTEM_PROMPT, makePrompt } from "./prompt.js";
+import { hasAnthropicCredentials, NO_CREDENTIALS_HELP } from "./auth.js";
 
 const ticketIds = process.argv.slice(2);
 
@@ -9,12 +10,12 @@ if (ticketIds.length === 0) {
   process.exit(1);
 }
 
-if (!process.env.ANTHROPIC_API_KEY) {
-  console.error("Error: ANTHROPIC_API_KEY environment variable is required");
+if (!hasAnthropicCredentials()) {
+  console.error(NO_CREDENTIALS_HELP);
   process.exit(1);
 }
 
-const model = process.env.MODEL || "claude-sonnet-4-5-20250929";
+const model = process.env.MODEL || "claude-sonnet-5-5";
 const maxTurns = parseInt(process.env.MAX_TURNS || "50", 10);
 const maxBudgetPerTicket = parseFloat(process.env.MAX_BUDGET_USD || "5.00");
 const concurrency = parseInt(process.env.CONCURRENCY || "1", 10);

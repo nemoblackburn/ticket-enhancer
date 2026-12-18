@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import { spawn } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
@@ -61,7 +61,31 @@ if (hasClaudeCode) {
   } catch {}
 }
 
-const hasApiKey = !!process.env.ANTHROPIC_API_KEY;
+// Anthropic credentials: an API key/token in the environment, or an
+// `ant auth login` sign-in (the Agent SDK reads that profile itself).
+function anthropicConfigDir() {
+  if (process.env.ANTHROPIC_CONFIG_DIR) return process.env.ANTHROPIC_CONFIG_DIR;
+  if (process.platform === "win32" && process.env.APPDATA) return join(process.env.APPDATA, "Anthropic");
+  return join(homedir(), ".config", "anthropic");
+}
+function hasAntProfile() {
+  const dir = join(anthropicConfigDir(), "credentials");
+  try {
+    return existsSync(dir) && readdirSync(dir).some((f) => f.endsWith(".json"));
+  } catch {
+    return false;
+  }
+}
+function commandExists(cmd) {
+  return spawnSync("which", [cmd], { stdio: "ignore" }).status === 0;
+}
+// Run a command attached to this terminal (so browser sign-in prompts work).
+function runInteractive(cmd, args) {
+  return spawnSync(cmd, args, { stdio: "inherit" }).status === 0;
+}
+
+const hasEnvKey = !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+const hasApiKey = hasEnvKey || hasAntProfile();
 
 // Only show setup flow if something is missing
 if (!hasClaudeCode || !hasMcpServers || !hasApiKey) {
@@ -102,38 +126,69 @@ if (!hasClaudeCode || !hasMcpServers || !hasApiKey) {
     process.exit(0);
   }
 
-  // ── Step 3: API Key ──────────────────────────────────────────
+  // ── Step 3: Anthropic sign-in ────────────────────────────────
   if (hasApiKey) {
-    console.log(`  ${green("✓")} Anthropic API key ${dim("— set in environment")}`);
+    const how = hasEnvKey ? "API key set in environment" : "signed in with ant";
+    console.log(`  ${green("✓")} Anthropic account ${dim(`— ${how}`)}`);
   } else {
-    console.log(`\n  ${yellow("✗")} ${bold("Anthropic API Key")}\n`);
-    console.log(dim(`     The AI agent needs an Anthropic API key to run.`));
-    console.log(`     ${dim("→")} ${dim("https://console.anthropic.com/")}\n`);
+    console.log(`\n  ${yellow("✗")} ${bold("Anthropic account")}\n`);
+    console.log(dim(`     The AI agent needs access to the Claude API.`));
+    console.log(dim(`     Sign in with your browser — no API key to copy.\n`));
 
-    const answer = await rl.question(`  ${purple(">")} Do you have an API key? ${dim("(Y/n)")} `);
-    if (answer.trim().toLowerCase() === "n") {
-      console.log(`\n  ${dim("Create an API key, then run this again.")}`);
-      console.log(`  ${dim("→ https://console.anthropic.com/")}\n`);
+    const answer = await rl.question(`  ${purple(">")} Sign in now? ${dim("(Y/n, or k to paste an API key instead)")} `);
+    const choice = answer.trim().toLowerCase();
+
+    if (choice === "k") {
+      const key = await rl.question(`  ${purple(">")} Paste your API key: `);
+      if (!key || !key.trim()) {
+        console.error(`\n  API key is required.\n`);
+        rl.close();
+        process.exit(1);
+      }
+      process.env.ANTHROPIC_API_KEY = key.trim();
+      console.log(`  ${green("✓")} API key saved for this session.`);
+    } else if (choice === "n") {
+      console.log(`\n  ${dim("Run this when you're ready, then start Ticket Enhancer again:")}`);
+      console.log(`  ${bold("ant auth login")}\n`);
       rl.close();
       process.exit(0);
-    }
+    } else {
+      // Pause our prompt so the sign-in flow owns the terminal.
+      rl.pause();
 
-    const key = await rl.question(`  ${purple(">")} Paste your API key: `);
-    if (!key || !key.trim()) {
-      console.error(`\n  API key is required.\n`);
-      rl.close();
-      process.exit(1);
-    }
+      if (!commandExists("ant")) {
+        if (process.platform === "darwin" && commandExists("brew")) {
+          console.log(dim(`\n     Installing the Anthropic CLI (ant)...\n`));
+          if (!runInteractive("brew", ["install", "anthropics/tap/ant"])) {
+            console.error(`\n  Couldn't install ant. Install it yourself, then run this again:`);
+            console.error(`  https://github.com/anthropics/anthropic-cli\n`);
+            rl.close();
+            process.exit(1);
+          }
+        } else {
+          console.log(`\n  Install the Anthropic CLI, then run this again:`);
+          console.log(`  ${dim("→")} https://github.com/anthropics/anthropic-cli\n`);
+          rl.close();
+          process.exit(0);
+        }
+      }
 
-    process.env.ANTHROPIC_API_KEY = key.trim();
-    console.log(`  ${green("✓")} API key saved for this session.`);
+      console.log(dim(`\n     Opening your browser to sign in...\n`));
+      if (!runInteractive("ant", ["auth", "login"]) || !hasAntProfile()) {
+        console.error(`\n  Sign-in didn't finish. Run ${bold("ant auth login")}, then start Ticket Enhancer again.\n`);
+        rl.close();
+        process.exit(1);
+      }
+      rl.resume();
+      console.log(`\n  ${green("✓")} Signed in.`);
+    }
   }
 
   rl.close();
   console.log(`\n  ${green("All set!")} Starting server...\n`);
 } else {
   // Everything auto-detected — show quick summary
-  console.log(`  ${green("✓")} Claude Code  ${green("✓")} ${mcpServerNames.length} MCP servers  ${green("✓")} API key`);
+  console.log(`  ${green("✓")} Claude Code  ${green("✓")} ${mcpServerNames.length} MCP servers  ${green("✓")} Anthropic account`);
   console.log("");
 }
 
