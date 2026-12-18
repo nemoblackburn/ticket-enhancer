@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ticket Enhancer",
-  "version": "1.2.0",
+  "version": "2.1.0",
   "description": "Enhance Linear tickets with context from Notion, Slack, Sentry, Granola, and more",
   "permissions": ["storage"],
   "host_permissions": ["https://linear.app/*"],
