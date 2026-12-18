@@ -114,7 +114,7 @@ function cleanToolName(toolName) {
 
 // Extract ticket ID from the URL (e.g., /issue/TAP-2661 or /primitivesxyz/issue/TAP-2661)
 function getTicketIdFromUrl() {
-  const match = window.location.pathname.match(/\/issue\/([A-Z]+-\d+)/);
+  const match = window.location.pathname.match(/\/issue\/([A-Z][A-Z0-9]*-\d+)/);
   return match ? match[1] : null;
 }
 
